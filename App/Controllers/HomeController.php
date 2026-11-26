@@ -10,7 +10,7 @@ use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
-// AI-assisted extension of the existing HomeController: ChatGPT, VAII assignment 6.
+
 class HomeController extends BaseController
 {
     public function index(Request $request): Response

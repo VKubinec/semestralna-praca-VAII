@@ -1,5 +1,5 @@
--- AI-assisted SQL for VAII assignment 7.
--- The script runs after 01_vozidla.sql when a new MariaDB volume is initialized.
+
+
 CREATE TABLE IF NOT EXISTS servisne_zaznamy (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     vozidlo_id BIGINT UNSIGNED NOT NULL,

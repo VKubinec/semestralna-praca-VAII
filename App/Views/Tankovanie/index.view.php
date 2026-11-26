@@ -1,8 +1,8 @@
 <?php
-/** @var \App\Models\Tankovanie[] $tankovania */
-/** @var \App\Models\Vozidlo[] $vozidla */
-/** @var int|null $vybraneVozidloId */
-/** @var \Framework\Support\LinkGenerator $link */
+ 
+ 
+ 
+ 
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $nazvyVozidiel = [];
 foreach ($vozidla as $vozidlo) {

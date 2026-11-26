@@ -1,5 +1,5 @@
--- AI-assisted database initialization for VAII assignment 6.
--- Imported automatically on the FIRST initialization of the MariaDB data volume.
+
+
 CREATE TABLE IF NOT EXISTS vozidla (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     znacka VARCHAR(80) NOT NULL,

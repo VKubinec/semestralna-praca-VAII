@@ -1,8 +1,8 @@
 <?php
-/** @var string $contentHTML */
-/** @var \Framework\Support\LinkGenerator $link */
+ 
+ 
 
-// AI-assisted update of the shared layout: ChatGPT, VAII assignment 6.
+
 $controller = strtolower((string) ($_GET['c'] ?? 'home'));
 $action = strtolower((string) ($_GET['a'] ?? 'index'));
 $isVehiclePage = $controller === 'vozidlo' || ($controller === 'home' && $action === 'detail');

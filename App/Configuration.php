@@ -5,7 +5,7 @@ namespace App;
 use Framework\Core\ErrorHandler;
 use Framework\DB\DefaultConventions;
 
-// AI-assisted extension for database configuration: ChatGPT, VAII assignment 6.
+
 class Configuration
 {
     public const APP_NAME = 'Sprava vozidiel';

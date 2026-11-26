@@ -1,9 +1,9 @@
 <?php
-/** @var \App\Models\Vozidlo $vozidlo */
-/** @var \App\Models\ServisnyZaznam[] $servisneZaznamy */
-/** @var \App\Models\Tankovanie[] $tankovania */
-/** @var \Framework\Support\LinkGenerator $link */
-// AI-assisted adaptation of the assignment-4 vehicle detail: ChatGPT, assignment 6.
+ 
+ 
+ 
+ 
+
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $formatDate = static fn (?string $date): string => $date ? date('d. m. Y', strtotime($date)) : '-';
 $servisneNaklady = array_reduce($servisneZaznamy, static fn (float $sum, $item): float => $sum + (float) $item->cena, 0.0);

@@ -8,7 +8,7 @@ use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
-// AI-assisted implementation: ChatGPT, VAII assignment 6.
+
 class VozidloController extends BaseController
 {
     public function index(Request $request): Response

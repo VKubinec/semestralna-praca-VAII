@@ -1,4 +1,4 @@
-# AI-assisted Docker Compose for VAII assignment 6.
+ 
 services:
   web:
     build:

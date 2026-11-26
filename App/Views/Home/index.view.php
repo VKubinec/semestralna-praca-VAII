@@ -1,9 +1,4 @@
 <?php
-/** @var \App\Models\Vozidlo[] $vozidla */
-/** @var \App\Models\ServisnyZaznam[] $servisneZaznamy */
-/** @var \App\Models\Tankovanie[] $tankovania */
-/** @var \Framework\Support\LinkGenerator $link */
-// AI-assisted replacement of static placeholders with live vehicle data: ChatGPT, week 6.
 
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $nazvyVozidiel = [];

@@ -1,9 +1,9 @@
 <?php
-/** @var array $formValues */
-/** @var bool $editing */
-/** @var string|null $error */
-/** @var \Framework\Support\LinkGenerator $link */
-// AI-assisted CRUD form view: ChatGPT, VAII assignment 6.
+ 
+ 
+ 
+ 
+
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <section class="page-heading">

@@ -1,4 +1,4 @@
-/* CSS from html/style.css (assignment 4), copied without visual redesign. */
+ 
 * {
   box-sizing: border-box;
 }
@@ -581,7 +581,7 @@ th {
   }
 }
 
-/* AI-assisted mobile overflow fix for the vehicle detail (teacher feedback). */
+ 
 @media (max-width: 900px) {
   .app-body,
   .main,
@@ -651,7 +651,7 @@ th {
   }
 }
 
-/* AI-assisted styles for the database CRUD screens, VAII assignment 6. */
+ 
 .summary-number,
 .summary-title {
   display: block;
@@ -770,7 +770,7 @@ th {
   .stat-card strong { overflow-wrap: anywhere; }
 }
 
-/* Tankovania a prehľad posledných operácií. */
+ 
 .overview-activity {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

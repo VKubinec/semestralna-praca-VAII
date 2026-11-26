@@ -1,6 +1,6 @@
 <?php
 
-// Entry point from the original thevajko/cv-05 starter.
+
 require "../Framework/ClassLoader.php";
 
 use Framework\Core\App;

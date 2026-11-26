@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Framework\Core\Model;
 
-// AI-assisted implementation: ChatGPT, VAII assignment 7.
+
 class ServisnyZaznam extends Model
 {
     protected static ?string $tableName = 'servisne_zaznamy';

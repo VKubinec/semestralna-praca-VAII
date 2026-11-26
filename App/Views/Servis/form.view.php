@@ -1,10 +1,10 @@
 <?php
-/** @var array $formValues */
-/** @var \App\Models\Vozidlo[] $vozidla */
-/** @var bool $editing */
-/** @var string|null $error */
-/** @var \Framework\Support\LinkGenerator $link */
-// AI-assisted implementation: ChatGPT, VAII assignment 7.
+ 
+ 
+ 
+ 
+ 
+
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <section class="page-heading">
