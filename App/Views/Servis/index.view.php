@@ -12,7 +12,7 @@ foreach ($vozidla as $vozidlo) {
 ?>
 <section class="page-heading">
   <div>
-    <h1>Servisná história</h1>
+    <h1>Servisna história</h1>
     <p class="subtitle">Servisné úkony priradené k evidovaným vozidlám.</p>
   </div>
   <?php if ($vozidla): ?>

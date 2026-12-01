@@ -9,11 +9,11 @@ use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
 
-class VozidloController extends BaseController
+class VozidloController extends AuthenticatedController
 {
     public function index(Request $request): Response
     {
-        return $this->html(['vozidla' => Vozidlo::getAll(orderBy: 'id DESC')]);
+        return $this->html(['vozidla' => $this->vehicles('id DESC')]);
     }
 
     public function create(Request $request): Response
@@ -91,6 +91,7 @@ class VozidloController extends BaseController
             return $this->html(['formValues' => $values, 'error' => $error, 'editing' => $editing], 'form');
         }
 
+        $vozidlo->pouzivatel_id = $this->accountId();
         $vozidlo->znacka = $values['znacka'];
         $vozidlo->model = $values['model'];
         $vozidlo->rok_vyroby = $year;
@@ -118,17 +119,7 @@ class VozidloController extends BaseController
 
     private function find(mixed $id): Vozidlo
     {
-        $identifier = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($identifier === false) {
-            throw new HttpException(404);
-        }
-
-        $vozidlo = Vozidlo::getOne($identifier);
-        if ($vozidlo === null) {
-            throw new HttpException(404);
-        }
-
-        return $vozidlo;
+        return $this->requireVehicle($id);
     }
 
     private function values(Vozidlo $vozidlo): array

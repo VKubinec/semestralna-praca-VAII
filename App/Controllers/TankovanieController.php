@@ -9,7 +9,7 @@ use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
-class TankovanieController extends BaseController
+class TankovanieController extends AuthenticatedController
 {
     public function index(Request $request): Response
     {
@@ -18,18 +18,19 @@ class TankovanieController extends BaseController
             $vozidloId = $this->findVehicle($request->get('vozidlo_id'))->id;
         }
 
+        $ownerCondition = 'vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)';
         return $this->html([
             'tankovania' => $vozidloId === null
-                ? Tankovanie::getAll(orderBy: 'datum_tankovania DESC, id DESC')
-                : Tankovanie::getAll('vozidlo_id = ?', [$vozidloId], 'datum_tankovania DESC, id DESC'),
-            'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+                ? Tankovanie::getAll($ownerCondition, [$this->accountId()], 'datum_tankovania DESC, id DESC')
+                : Tankovanie::getAll($ownerCondition . ' AND vozidlo_id = ?', [$this->accountId(), $vozidloId], 'datum_tankovania DESC, id DESC'),
+            'vozidla' => $this->vehicles(),
             'vybraneVozidloId' => $vozidloId
         ]);
     }
 
     public function create(Request $request): Response
     {
-        $vozidla = Vozidlo::getAll(orderBy: 'znacka, model');
+        $vozidla = $this->vehicles();
         $tankovanie = new Tankovanie();
         if ($request->get('vozidlo_id') !== null) {
             $tankovanie->vozidlo_id = $this->findVehicle($request->get('vozidlo_id'))->id;
@@ -50,7 +51,7 @@ class TankovanieController extends BaseController
     {
         return $this->html([
             'formValues' => $this->values($this->findRecord($request->get('id'))),
-            'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+            'vozidla' => $this->vehicles(),
             'error' => null,
             'editing' => true
         ], 'form');
@@ -85,7 +86,7 @@ class TankovanieController extends BaseController
             && (float) $priceText > 0;
 
         $error = null;
-        if ($vozidloId === false || Vozidlo::getOne($vozidloId) === null) {
+        if ($vozidloId === false || !$this->ownsVehicleId($vozidloId)) {
             $error = 'Vyberte existujúce vozidlo.';
         } elseif (!$validDate || $km === false || !$validLiters || !$validPrice) {
             $error = 'Skontrolujte dátum, litre, cenu za liter a stav kilometrov.';
@@ -96,7 +97,7 @@ class TankovanieController extends BaseController
         if ($error !== null) {
             return $this->html([
                 'formValues' => $values,
-                'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+                'vozidla' => $this->vehicles(),
                 'error' => $error,
                 'editing' => $editing
             ], 'form');
@@ -132,20 +133,13 @@ class TankovanieController extends BaseController
         if ($tankovanie === null) {
             throw new HttpException(404);
         }
+        $this->requireVehicle($tankovanie->vozidlo_id);
         return $tankovanie;
     }
 
     private function findVehicle(mixed $id): Vozidlo
     {
-        $identifier = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($identifier === false) {
-            throw new HttpException(404);
-        }
-        $vozidlo = Vozidlo::getOne($identifier);
-        if ($vozidlo === null) {
-            throw new HttpException(404);
-        }
-        return $vozidlo;
+        return $this->requireVehicle($id);
     }
 
     private function values(Tankovanie $tankovanie): array

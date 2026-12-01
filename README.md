@@ -52,3 +52,10 @@ Rozširujúce funkcie:
 - Grafy mesačných nákladov.
 - E-mailové upozornenia na blížiace sa termíny.
 - Export servisnej histórie a nákladov do CSV.
+
+## Testovacie účty – úloha 9
+
+| Rola | Login | Heslo |
+|---|---|---|
+| Administrátor | admin | AdminTest123! |
+| Používateľ | user | UserTest123! |

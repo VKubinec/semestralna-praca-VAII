@@ -11,14 +11,14 @@ use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
 
-class HomeController extends BaseController
+class HomeController extends AuthenticatedController
 {
     public function index(Request $request): Response
     {
         return $this->html([
-            'vozidla' => Vozidlo::getAll(orderBy: 'id DESC'),
-            'servisneZaznamy' => ServisnyZaznam::getAll(orderBy: 'datum_servisu DESC, id DESC'),
-            'tankovania' => Tankovanie::getAll(orderBy: 'datum_tankovania DESC, id DESC')
+            'vozidla' => $this->vehicles('id DESC'),
+            'servisneZaznamy' => ServisnyZaznam::getAll('vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)', [$this->accountId()], 'datum_servisu DESC, id DESC'),
+            'tankovania' => Tankovanie::getAll('vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)', [$this->accountId()], 'datum_tankovania DESC, id DESC')
         ]);
     }
 
@@ -31,10 +31,7 @@ class HomeController extends BaseController
             return $this->redirect($this->url('vozidlo.index'));
         }
 
-        $vozidlo = Vozidlo::getOne($id);
-        if ($vozidlo === null) {
-            throw new HttpException(404);
-        }
+        $vozidlo = $this->requireVehicle($id);
 
         return $this->html([
             'vozidlo' => $vozidlo,

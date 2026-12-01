@@ -10,7 +10,7 @@ use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
 
-class ServisController extends BaseController
+class ServisController extends AuthenticatedController
 {
     public function index(Request $request): Response
     {
@@ -19,18 +19,19 @@ class ServisController extends BaseController
             $vozidloId = $this->findVehicle($request->get('vozidlo_id'))->id;
         }
 
+        $ownerCondition = 'vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)';
         return $this->html([
             'zaznamy' => $vozidloId === null
-                ? ServisnyZaznam::getAll(orderBy: 'datum_servisu DESC, id DESC')
-                : ServisnyZaznam::getAll('vozidlo_id = ?', [$vozidloId], 'datum_servisu DESC, id DESC'),
-            'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+                ? ServisnyZaznam::getAll($ownerCondition, [$this->accountId()], 'datum_servisu DESC, id DESC')
+                : ServisnyZaznam::getAll($ownerCondition . ' AND vozidlo_id = ?', [$this->accountId(), $vozidloId], 'datum_servisu DESC, id DESC'),
+            'vozidla' => $this->vehicles(),
             'vybraneVozidloId' => $vozidloId
         ]);
     }
 
     public function create(Request $request): Response
     {
-        $vozidla = Vozidlo::getAll(orderBy: 'znacka, model');
+        $vozidla = $this->vehicles();
         $zaznam = new ServisnyZaznam();
         if ($request->get('vozidlo_id') !== null) {
             $zaznam->vozidlo_id = $this->findVehicle($request->get('vozidlo_id'))->id;
@@ -51,7 +52,7 @@ class ServisController extends BaseController
     {
         return $this->html([
             'formValues' => $this->values($this->findRecord($request->get('id'))),
-            'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+            'vozidla' => $this->vehicles(),
             'error' => null,
             'editing' => true
         ], 'form');
@@ -84,7 +85,7 @@ class ServisController extends BaseController
         $validPrice = preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $values['cena']) === 1;
 
         $error = null;
-        if ($vozidloId === false || Vozidlo::getOne($vozidloId) === null) {
+        if ($vozidloId === false || !$this->ownsVehicleId($vozidloId)) {
             $error = 'Vyberte existujuce vozidlo.';
         } elseif ($values['nazov_ukonu'] === '' || strlen($values['nazov_ukonu']) > 120) {
             $error = 'Vyplnte nazov servisneho ukonu (max. 120 znakov).';
@@ -97,7 +98,7 @@ class ServisController extends BaseController
         if ($error !== null) {
             return $this->html([
                 'formValues' => $values,
-                'vozidla' => Vozidlo::getAll(orderBy: 'znacka, model'),
+                'vozidla' => $this->vehicles(),
                 'error' => $error,
                 'editing' => $editing
             ], 'form');
@@ -135,20 +136,13 @@ class ServisController extends BaseController
         if ($zaznam === null) {
             throw new HttpException(404);
         }
+        $this->requireVehicle($zaznam->vozidlo_id);
         return $zaznam;
     }
 
     private function findVehicle(mixed $id): Vozidlo
     {
-        $identifier = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($identifier === false) {
-            throw new HttpException(404);
-        }
-        $vozidlo = Vozidlo::getOne($identifier);
-        if ($vozidlo === null) {
-            throw new HttpException(404);
-        }
-        return $vozidlo;
+        return $this->requireVehicle($id);
     }
 
     private function values(ServisnyZaznam $zaznam): array

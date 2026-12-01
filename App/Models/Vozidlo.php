@@ -10,6 +10,7 @@ class Vozidlo extends Model
     protected static ?string $tableName = 'vozidla';
 
     public ?int $id = null;
+    public int $pouzivatel_id = 0;
     public string $znacka = '';
     public string $model = '';
     public int $rok_vyroby = 2020;
