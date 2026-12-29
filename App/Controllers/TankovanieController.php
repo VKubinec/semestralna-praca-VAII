@@ -6,6 +6,7 @@ use App\Models\Tankovanie;
 use App\Models\Vozidlo;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
+use App\Security\Validation;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
@@ -19,12 +20,15 @@ class TankovanieController extends AuthenticatedController
         }
 
         $ownerCondition = 'vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)';
+        $tankovania = $vozidloId === null
+            ? Tankovanie::getAll($ownerCondition, [$this->accountId()], 'datum_tankovania DESC, id DESC')
+            : Tankovanie::getAll($ownerCondition . ' AND vozidlo_id = ?', [$this->accountId(), $vozidloId], 'datum_tankovania DESC, id DESC');
         return $this->html([
-            'tankovania' => $vozidloId === null
-                ? Tankovanie::getAll($ownerCondition, [$this->accountId()], 'datum_tankovania DESC, id DESC')
-                : Tankovanie::getAll($ownerCondition . ' AND vozidlo_id = ?', [$this->accountId(), $vozidloId], 'datum_tankovania DESC, id DESC'),
+            'tankovania' => $tankovania,
             'vozidla' => $this->vehicles(),
-            'vybraneVozidloId' => $vozidloId
+            'vybraneVozidloId' => $vozidloId,
+            'celkoveNaklady' => array_reduce($tankovania, static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l * (float) $item->cena_za_liter, 0.0),
+            'celkoveLitre' => array_reduce($tankovania, static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l, 0.0)
         ]);
     }
 
@@ -64,19 +68,24 @@ class TankovanieController extends AuthenticatedController
         }
 
         $postedId = $request->post('id');
+        if ($postedId !== null && !is_string($postedId)) {
+            throw new HttpException(400);
+        }
         $editing = is_scalar($postedId) && trim((string) $postedId) !== '';
         $tankovanie = $editing ? $this->findRecord($postedId) : new Tankovanie();
 
         $values = ['id' => $tankovanie->id];
         foreach (['vozidlo_id', 'datum_tankovania', 'mnozstvo_l', 'cena_za_liter', 'stav_km', 'cerpacia_stanica'] as $field) {
             $value = $request->post($field);
-            $values[$field] = is_scalar($value) ? trim((string) $value) : '';
+            if ($value !== null && !is_string($value)) {
+                throw new HttpException(400);
+            }
+            $values[$field] = is_string($value) ? trim($value) : '';
         }
 
         $vozidloId = filter_var($values['vozidlo_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $km = filter_var($values['stav_km'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 9999999]]);
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $values['datum_tankovania']);
-        $validDate = $date !== false && $date->format('Y-m-d') === $values['datum_tankovania'];
+        $validDate = Validation::date($values['datum_tankovania']);
 
         $litersText = str_replace(',', '.', $values['mnozstvo_l']);
         $priceText = str_replace(',', '.', $values['cena_za_liter']);
@@ -90,7 +99,7 @@ class TankovanieController extends AuthenticatedController
             $error = 'Vyberte existujúce vozidlo.';
         } elseif (!$validDate || $km === false || !$validLiters || !$validPrice) {
             $error = 'Skontrolujte dátum, litre, cenu za liter a stav kilometrov.';
-        } elseif (strlen($values['cerpacia_stanica']) > 120) {
+        } elseif (!Validation::text($values['cerpacia_stanica'], 120)) {
             $error = 'Názov čerpacej stanice je príliš dlhý.';
         }
 

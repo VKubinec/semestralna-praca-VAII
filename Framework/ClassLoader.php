@@ -1,5 +1,7 @@
 <?php
 
+// Zdroj prevzatého obsahu priečinka Framework/: https://github.com/thevajko/vaiicko
+
 /**
  * Class ClassLoader
  * Provides an automated class loading mechanism based on namespaces.

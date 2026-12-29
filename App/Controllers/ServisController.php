@@ -6,6 +6,7 @@ use App\Models\ServisnyZaznam;
 use App\Models\Vozidlo;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
+use App\Security\Validation;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
@@ -65,13 +66,19 @@ class ServisController extends AuthenticatedController
         }
 
         $postedId = $request->post('id');
+        if ($postedId !== null && !is_string($postedId)) {
+            throw new HttpException(400);
+        }
         $editing = is_scalar($postedId) && trim((string) $postedId) !== '';
         $zaznam = $editing ? $this->findRecord($postedId) : new ServisnyZaznam();
 
         $values = ['id' => $zaznam->id];
         foreach (['vozidlo_id', 'nazov_ukonu', 'datum_servisu', 'stav_km', 'cena', 'nazov_servisu', 'popis'] as $field) {
             $value = $request->post($field);
-            $values[$field] = is_scalar($value) ? trim((string) $value) : '';
+            if ($value !== null && !is_string($value)) {
+                throw new HttpException(400);
+            }
+            $values[$field] = is_string($value) ? trim($value) : '';
         }
 
         $vozidloId = filter_var($values['vozidlo_id'], FILTER_VALIDATE_INT, [
@@ -80,22 +87,24 @@ class ServisController extends AuthenticatedController
         $km = filter_var($values['stav_km'], FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 0, 'max_range' => 9999999]
         ]);
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $values['datum_servisu']);
-        $validDate = $date !== false && $date->format('Y-m-d') === $values['datum_servisu'];
+        $validDate = Validation::date($values['datum_servisu']);
         $validPrice = preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $values['cena']) === 1;
 
         $error = null;
         if ($vozidloId === false || !$this->ownsVehicleId($vozidloId)) {
             $error = 'Vyberte existujuce vozidlo.';
-        } elseif ($values['nazov_ukonu'] === '' || strlen($values['nazov_ukonu']) > 120) {
+        } elseif (!Validation::text($values['nazov_ukonu'], 120, true)) {
             $error = 'Vyplnte nazov servisneho ukonu (max. 120 znakov).';
         } elseif (!$validDate || $km === false || !$validPrice) {
             $error = 'Skontrolujte datum, pocet kilometrov a cenu.';
-        } elseif (strlen($values['nazov_servisu']) > 150 || strlen($values['popis']) > 500) {
+        } elseif (!Validation::text($values['nazov_servisu'], 150) || !Validation::text($values['popis'], 500)) {
             $error = 'Nazov servisu alebo popis je prilis dlhy.';
         }
 
         if ($error !== null) {
+            if ($request->isAjax()) {
+                return $this->json(['error' => $error])->setStatusCode(422);
+            }
             return $this->html([
                 'formValues' => $values,
                 'vozidla' => $this->vehicles(),
@@ -113,6 +122,9 @@ class ServisController extends AuthenticatedController
         $zaznam->popis = $values['popis'] !== '' ? $values['popis'] : null;
         $zaznam->save();
 
+        if ($request->isAjax()) {
+            return $this->json(['ok' => true, 'redirect' => $this->url('servis.index')]);
+        }
         return $this->redirect($this->url('servis.index'));
     }
 

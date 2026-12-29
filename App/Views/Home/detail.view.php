@@ -6,8 +6,6 @@
 
 $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $formatDate = static fn (?string $date): string => $date ? date('d. m. Y', strtotime($date)) : '-';
-$servisneNaklady = array_reduce($servisneZaznamy, static fn (float $sum, $item): float => $sum + (float) $item->cena, 0.0);
-$palivoveNaklady = array_reduce($tankovania, static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l * (float) $item->cena_za_liter, 0.0);
 ?>
 <section class="detail-heading">
   <div>
@@ -18,6 +16,7 @@ $palivoveNaklady = array_reduce($tankovania, static fn (float $sum, $item): floa
   <div class="btn-row">
     <a class="btn" href="<?= $link->url('vozidlo.edit', ['id' => $vozidlo->id]) ?>">Upravi&#357;</a>
     <form method="post" action="<?= $link->url('vozidlo.delete') ?>">
+      <?= \App\Security\Csrf::field() ?>
       <input type="hidden" name="id" value="<?= $vozidlo->id ?>">
       <button class="btn" type="submit">Odstr&aacute;ni&#357;</button>
     </form>
@@ -55,7 +54,7 @@ $palivoveNaklady = array_reduce($tankovania, static fn (float $sum, $item): floa
       <div class="tabs" aria-label="Typ hist&oacute;rie">
         <a class="btn tab active" href="<?= $link->url('servis.index', ['vozidlo_id' => $vozidlo->id]) ?>">Servis</a>
         <a class="btn tab" href="<?= $link->url('tankovanie.index', ['vozidlo_id' => $vozidlo->id]) ?>">Tankovania</a>
-        <button class="btn tab" type="button" disabled title="Dokumenty nie sú zatiaľ implementované">Dokumenty</button>
+        <a class="btn tab" href="<?= $link->url('dokument.index', ['vozidlo_id' => $vozidlo->id]) ?>">Dokumenty</a>
       </div>
       <a class="btn btn-primary" href="<?= $link->url('servis.create', ['vozidlo_id' => $vozidlo->id]) ?>">+ Pridať servis</a>
     </div>
@@ -91,7 +90,7 @@ $palivoveNaklady = array_reduce($tankovania, static fn (float $sum, $item): floa
     </section>
     <section class="side-section">
       <h3>Dokumenty</h3>
-      <p class="demo-note">Evidencia dokumentov bude doplnen&aacute; v &#271;al&#353;ej f&aacute;ze.</p>
+      <a class="btn" href="<?= $link->url('dokument.index', ['vozidlo_id' => $vozidlo->id]) ?>">Zobraziť dokumenty</a>
     </section>
   </aside>
 </section>

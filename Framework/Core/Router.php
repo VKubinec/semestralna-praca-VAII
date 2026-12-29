@@ -41,6 +41,9 @@ class Router
             throw self::notFound("Controller {$fullControllerName} (file "
                 . \ClassLoader::getClassFile($fullControllerName) . ") was not found.");
         }
+        if (!(new \ReflectionClass($fullControllerName))->isInstantiable()) {
+            throw self::notFound('Controller cannot be instantiated.');
+        }
         $this->controller = new $fullControllerName();
 
         // The action must be an existing public method of the controller
@@ -73,7 +76,11 @@ class Router
      */
     public function getControllerName(): string
     {
-        return (!isset($_GET['c']) || empty(trim(@$_GET['c']))) ? "Home" : trim(ucfirst($_GET['c']));
+        $controller = $_GET['c'] ?? '';
+        if (!is_string($controller)) {
+            throw new HttpException(400);
+        }
+        return trim($controller) === '' ? 'Home' : ucfirst(trim($controller));
     }
 
     /**
@@ -83,7 +90,11 @@ class Router
      */
     public function getAction(): string
     {
-        return (!isset($_GET['a']) || empty(trim(@$_GET['a']))) ? "index" : $_GET['a'];
+        $action = $_GET['a'] ?? '';
+        if (!is_string($action)) {
+            throw new HttpException(400);
+        }
+        return trim($action) === '' ? 'index' : $action;
     }
 
     /**

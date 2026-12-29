@@ -21,6 +21,6 @@ class Configuration
     public const LOGIN_URL = '?c=auth&a=login';
     public const ROOT_LAYOUT = 'root';
     public const SHOW_SQL_QUERY = false;
-    public const SHOW_EXCEPTION_DETAILS = true;
+    public const SHOW_EXCEPTION_DETAILS = false;
     public const ERROR_HANDLER_CLASS = ErrorHandler::class;
 }

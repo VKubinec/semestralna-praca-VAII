@@ -5,15 +5,6 @@ $nazvyVozidiel = [];
 foreach ($vozidla as $vehicle) {
     $nazvyVozidiel[$vehicle->id] = $vehicle->znacka . ' ' . $vehicle->model;
 }
-$servisneNaklady = array_reduce($servisneZaznamy, static fn (float $sum, $item): float => $sum + (float) $item->cena, 0.0);
-$palivoveNaklady = array_reduce($tankovania, static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l * (float) $item->cena_za_liter, 0.0);
-$soon = 0;
-foreach ($vozidla as $vehicle) {
-    if ($vehicle->stk_do && $vehicle->stk_do >= date('Y-m-d')
-        && $vehicle->stk_do <= date('Y-m-d', strtotime('+30 days'))) {
-        $soon++;
-    }
-}
 ?>
 <section class="page-heading">
   <div>

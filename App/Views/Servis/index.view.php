@@ -70,6 +70,7 @@ foreach ($vozidla as $vozidlo) {
                 <div class="row-actions">
                   <a class="btn btn-small" href="<?= $link->url('servis.edit', ['id' => $zaznam->id]) ?>">Upraviť</a>
                   <form action="<?= $link->url('servis.delete') ?>" method="post">
+                    <?= \App\Security\Csrf::field() ?>
                     <input type="hidden" name="id" value="<?= $zaznam->id ?>">
                     <button class="btn btn-small" type="submit">Odstrániť</button>
                   </form>

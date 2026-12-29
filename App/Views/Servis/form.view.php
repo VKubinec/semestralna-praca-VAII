@@ -20,11 +20,10 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
     <a class="btn" href="<?= $link->url('vozidlo.create') ?>">Pridať vozidlo</a>
   </section>
 <?php else: ?>
-  <form class="panel form-panel" action="<?= $link->url('servis.save') ?>" method="post">
+  <form id="service-form" class="panel form-panel" action="<?= $link->url('servis.save') ?>" method="post">
+    <?= \App\Security\Csrf::field() ?>
     <input type="hidden" name="id" value="<?= $h($formValues['id']) ?>">
-    <?php if ($error): ?>
-      <p class="form-error" role="alert"><?= $h($error) ?></p>
-    <?php endif; ?>
+    <p id="service-error" class="form-error" role="alert"<?= $error ? '' : ' hidden' ?>><?= $h($error) ?></p>
     <div class="form-grid">
       <div class="form-field">
         <label for="vozidlo_id">Vozidlo</label>
@@ -38,11 +37,11 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
       </div>
       <div class="form-field">
         <label for="nazov_ukonu">Servisný úkon</label>
-        <input id="nazov_ukonu" name="nazov_ukonu" type="text" maxlength="120" required value="<?= $h($formValues['nazov_ukonu']) ?>" placeholder="Napr. Výmena oleja">
+        <input id="nazov_ukonu" name="nazov_ukonu" type="text" maxlength="120" pattern=".*\S.*" required value="<?= $h($formValues['nazov_ukonu']) ?>" placeholder="Napr. Výmena oleja">
       </div>
       <div class="form-field">
         <label for="datum_servisu">Dátum servisu</label>
-        <input id="datum_servisu" name="datum_servisu" type="date" required value="<?= $h($formValues['datum_servisu']) ?>">
+        <input id="datum_servisu" name="datum_servisu" type="date" min="1000-01-01" max="9999-12-31" required value="<?= $h($formValues['datum_servisu']) ?>">
       </div>
       <div class="form-field">
         <label for="stav_km">Stav kilometrov pri servise</label>
@@ -66,4 +65,5 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
       <button class="btn btn-primary" type="submit">Uložiť servis</button>
     </div>
   </form>
+  <script src="<?= $link->asset('js/servis.js') ?>" defer></script>
 <?php endif; ?>

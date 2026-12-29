@@ -8,15 +8,16 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
   </div>
 </section>
 <form class="panel form-panel" action="<?= $link->url('auth.login') ?>" method="post">
+  <?= \App\Security\Csrf::field() ?>
   <?php if ($error): ?><p class="form-error" role="alert"><?= $h($error) ?></p><?php endif; ?>
   <div class="form-grid">
     <div class="form-field">
       <label for="login">Prihlasovacie meno</label>
-      <input id="login" name="login" type="text" autocomplete="username" required value="<?= $h($login) ?>">
+      <input id="login" name="login" type="text" autocomplete="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._\-]{3,30}" required value="<?= $h($login) ?>">
     </div>
     <div class="form-field">
       <label for="heslo">Heslo</label>
-      <input id="heslo" name="heslo" type="password" autocomplete="current-password" required>
+      <input id="heslo" name="heslo" type="password" autocomplete="current-password" maxlength="72" required>
     </div>
   </div>
   <div class="form-actions">

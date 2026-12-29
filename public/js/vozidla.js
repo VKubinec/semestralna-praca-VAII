@@ -1,140 +1,92 @@
 class VehicleTable {
     constructor() {
-        this.table = document.getElementById('vehicle-table');
-
-        if (!this.table) {
+        this.form = document.getElementById('vehicle-filters');
+        if (!this.form) {
             return;
         }
-
         this.search = document.getElementById('vehicle-search');
         this.fuel = document.getElementById('vehicle-fuel');
         this.sort = document.getElementById('vehicle-sort');
         this.reset = document.getElementById('vehicle-reset');
-        this.counter = document.getElementById('vehicle-count');
-        this.noResults = document.getElementById('vehicle-no-results');
-
-        this.tbody = this.table.querySelector('tbody');
-        this.rows = Array.from(this.tbody.querySelectorAll('tr'));
-
-        this.loadFuelOptions();
+        this.error = document.getElementById('vehicle-filter-error');
+        this.results = document.getElementById('vehicle-results');
+        this.timer = null;
+        this.controller = null;
         this.registerEvents();
-        this.update();
-    }
-
-    normalize(text) {
-        return String(text)
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .trim();
-    }
-
-    loadFuelOptions() {
-        const fuelTypes = new Set();
-
-        this.rows.forEach(row => {
-            fuelTypes.add(row.dataset.fuel);
-        });
-
-        const sortedFuels = Array.from(fuelTypes).sort();
-
-        sortedFuels.forEach(fuel => {
-            const option = document.createElement('option');
-            option.value = fuel;
-            option.textContent = fuel;
-            this.fuel.appendChild(option);
-        });
     }
 
     registerEvents() {
-        this.search.addEventListener('input', () => this.update());
-        this.fuel.addEventListener('change', () => this.update());
-        this.sort.addEventListener('change', () => this.update());
-
-        this.reset.addEventListener('click', () => {
+        this.search.addEventListener('input', () => this.scheduleUpdate(250));
+        this.fuel.addEventListener('change', () => this.scheduleUpdate());
+        this.sort.addEventListener('change', () => this.scheduleUpdate());
+        this.form.addEventListener('submit', event => {
+            event.preventDefault();
+            this.scheduleUpdate();
+        });
+        this.reset.addEventListener('click', event => {
+            event.preventDefault();
             this.resetFilters();
         });
     }
 
-    matches(row, searchText, selectedFuel) {
-        const name = this.normalize(row.dataset.name);
-        const ecv = this.normalize(row.dataset.ecv);
-        const searchableText = name + ' ' + ecv;
-
-        const words = searchText.split(/\s+/).filter(Boolean);
-
-        const matchesText = words.every(word => {
-            return searchableText.includes(word);
-        });
-
-        const matchesFuel = selectedFuel === '' ||
-            row.dataset.fuel === selectedFuel;
-
-        return matchesText && matchesFuel;
-    }
-
-    compareRows(a, b, sortType) {
-        const yearA = Number(a.dataset.year);
-        const yearB = Number(b.dataset.year);
-        const kmA = Number(a.dataset.km);
-        const kmB = Number(b.dataset.km);
-
-        switch (sortType) {
-            case 'year-desc':
-                return yearB - yearA;
-
-            case 'year-asc':
-                return yearA - yearB;
-
-            case 'km-desc':
-                return kmB - kmA;
-
-            case 'km-asc':
-                return kmA - kmB;
-
-            default:
-                return a.dataset.name.localeCompare(
-                    b.dataset.name,
-                    'sk'
-                );
+    scheduleUpdate(delay = 0) {
+        clearTimeout(this.timer);
+        if (this.controller) {
+            this.controller.abort();
+        }
+        if (this.form.reportValidity()) {
+            this.timer = setTimeout(() => this.update(), delay);
         }
     }
 
-    update() {
-        const searchText = this.normalize(this.search.value);
-        const selectedFuel = this.fuel.value;
-        const sortType = this.sort.value;
-
-        const visibleRows = this.rows.filter(row => {
-            return this.matches(row, searchText, selectedFuel);
-        });
-
-        visibleRows.sort((a, b) => {
-            return this.compareRows(a, b, sortType);
-        });
-
-        const visibleSet = new Set(visibleRows);
-
-        this.rows.forEach(row => {
-            row.style.display = visibleSet.has(row) ? '' : 'none';
-        });
-
-        visibleRows.forEach(row => {
-            this.tbody.appendChild(row);
-        });
-
-        this.counter.textContent =
-            `Zobrazených ${visibleRows.length} z ${this.rows.length} vozidiel`;
-
-        this.noResults.hidden = visibleRows.length !== 0;
+    async update() {
+        const controller = new AbortController();
+        this.controller = controller;
+        this.error.hidden = true;
+        this.results.setAttribute('aria-busy', 'true');
+        const url = new URL(this.form.action);
+        for (const [key, value] of new FormData(this.form)) {
+            url.searchParams.set(key, value);
+        }
+        try {
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: controller.signal
+            });
+            if (response.redirected) {
+                window.location.assign(response.url);
+                return;
+            }
+            if (!response.ok) {
+                throw new Error('Záznamy sa nepodarilo načítať.');
+            }
+            const html = await response.text();
+            const fragment = new DOMParser().parseFromString(html, 'text/html');
+            const results = fragment.getElementById('vehicle-results');
+            if (!results) {
+                throw new Error('Server nevrátil platné výsledky.');
+            }
+            if (!controller.signal.aborted) {
+                this.results.replaceChildren(...results.childNodes);
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                this.error.textContent = 'Filtrovanie zlyhalo. Skús to znova.';
+                this.error.hidden = false;
+            }
+        } finally {
+            if (this.controller === controller) {
+                this.controller = null;
+                this.results.removeAttribute('aria-busy');
+            }
+        }
     }
 
     resetFilters() {
         this.search.value = '';
         this.fuel.value = '';
         this.sort.value = 'name';
-
-        this.update();
+        this.scheduleUpdate();
     }
 }
 

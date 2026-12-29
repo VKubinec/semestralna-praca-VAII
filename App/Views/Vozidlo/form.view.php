@@ -14,6 +14,7 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
 </section>
 
 <form class="panel form-panel" action="<?= $link->url('vozidlo.save') ?>" method="post">
+  <?= \App\Security\Csrf::field() ?>
   <input type="hidden" name="id" value="<?= $h($formValues['id']) ?>">
   <?php if ($error): ?>
     <p class="form-error" role="alert"><?= $h($error) ?></p>
@@ -22,11 +23,11 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
   <div class="form-grid">
     <div class="form-field">
       <label for="znacka">Zna&#269;ka</label>
-      <input id="znacka" name="znacka" type="text" value="<?= $h($formValues['znacka']) ?>" maxlength="80" required>
+      <input id="znacka" name="znacka" type="text" value="<?= $h($formValues['znacka']) ?>" maxlength="80" pattern=".*\S.*" required>
     </div>
     <div class="form-field">
       <label for="model">Model</label>
-      <input id="model" name="model" type="text" value="<?= $h($formValues['model']) ?>" maxlength="80" required>
+      <input id="model" name="model" type="text" value="<?= $h($formValues['model']) ?>" maxlength="80" pattern=".*\S.*" required>
     </div>
     <div class="form-field">
       <label for="rok_vyroby">Rok v&yacute;roby</label>
@@ -34,11 +35,11 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
     </div>
     <div class="form-field">
       <label for="ecv">Eviden&#269;n&eacute; &#269;&iacute;slo</label>
-      <input id="ecv" name="ecv" type="text" value="<?= $h($formValues['ecv']) ?>" maxlength="16" required>
+      <input id="ecv" name="ecv" type="text" value="<?= $h($formValues['ecv']) ?>" maxlength="16" pattern=".*\S.*" required>
     </div>
     <div class="form-field">
       <label for="vin">VIN (nepovinn&eacute;)</label>
-      <input id="vin" name="vin" type="text" value="<?= $h($formValues['vin']) ?>" maxlength="17">
+      <input id="vin" name="vin" type="text" value="<?= $h($formValues['vin']) ?>" maxlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 znakov VIN bez I, O a Q">
     </div>
     <div class="form-field">
       <label for="palivo">Druh paliva</label>
@@ -54,15 +55,15 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
     </div>
     <div class="form-field">
       <label for="stk_do">STK platn&aacute; do</label>
-      <input id="stk_do" name="stk_do" type="date" value="<?= $h($formValues['stk_do']) ?>">
+      <input id="stk_do" name="stk_do" type="date" min="1000-01-01" max="9999-12-31" value="<?= $h($formValues['stk_do']) ?>">
     </div>
     <div class="form-field">
       <label for="ek_do">EK platn&aacute; do</label>
-      <input id="ek_do" name="ek_do" type="date" value="<?= $h($formValues['ek_do']) ?>">
+      <input id="ek_do" name="ek_do" type="date" min="1000-01-01" max="9999-12-31" value="<?= $h($formValues['ek_do']) ?>">
     </div>
     <div class="form-field">
       <label for="servis_do">Pl&aacute;novan&yacute; servis</label>
-      <input id="servis_do" name="servis_do" type="date" value="<?= $h($formValues['servis_do']) ?>">
+      <input id="servis_do" name="servis_do" type="date" min="1000-01-01" max="9999-12-31" value="<?= $h($formValues['servis_do']) ?>">
     </div>
   </div>
 

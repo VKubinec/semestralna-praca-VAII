@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Pouzivatel;
+use App\Security\Validation;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
@@ -29,7 +30,7 @@ class AuthController extends BaseController
             $login = is_string($value) ? trim($value) : '';
             $password = $request->post('heslo');
 
-            if ($login !== '' && is_string($password) && $this->app->getAuthenticator()->login($login, $password)) {
+            if (preg_match('/^[a-zA-Z0-9._-]{3,30}$/D', $login) === 1 && is_string($password) && strlen($password) <= 72 && !str_contains($password, "\0") && $this->app->getAuthenticator()->login($login, $password)) {
                 session_regenerate_id(true);
                 return $this->redirect($this->url('home.index'));
             }
@@ -60,10 +61,11 @@ class AuthController extends BaseController
 
             if (!preg_match('/^[a-zA-Z0-9._-]{3,30}$/', $values['login'])) {
                 $error = 'Prihlasovacie meno musí mať 3 až 30 znakov.';
-            } elseif ($values['meno'] === '' || strlen($values['meno']) > 120) {
+            } elseif (!Validation::text($values['meno'], 120, true)) {
                 $error = 'Vyplň meno (najviac 120 znakov).';
-            } elseif (!is_string($password) || strlen($password) < 8) {
-                $error = 'Heslo musí mať aspoň 8 znakov.';
+            } elseif (!is_string($password) || !Validation::text($password, 72, true)
+                || preg_match('/^.{8,}$/us', $password) !== 1 || strlen($password) > 72) {
+                $error = 'Heslo musí mať aspoň 8 znakov a najviac 72 bajtov.';
             } elseif ($password !== $passwordConfirm) {
                 $error = 'Heslá sa nezhodujú.';
             } elseif (Pouzivatel::getAll('login = ?', [$values['login']])) {

@@ -8,17 +8,24 @@ services:
       - "127.0.0.1:8000:80"
     volumes:
       - ../:/var/www/html
+    environment:
+      DB_HOST: db
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-vaii}
+      MARIADB_USER: ${MARIADB_USER:-vaii}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
 
   db:
     image: mariadb:11.4
+    ports:
+      - "127.0.0.1:3307:3306"
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
-      MARIADB_DATABASE: ${MARIADB_DATABASE}
-      MARIADB_USER: ${MARIADB_USER}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-vaii}
+      MARIADB_USER: ${MARIADB_USER:-vaii}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}
     volumes:
       - vaii_database:/var/lib/mysql
       - ./sql:/docker-entrypoint-initdb.d:ro

@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\Vozidlo;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
+use App\Security\Validation;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 
@@ -13,7 +14,45 @@ class VozidloController extends AuthenticatedController
 {
     public function index(Request $request): Response
     {
-        return $this->html(['vozidla' => $this->vehicles('id DESC')]);
+        $query = $request->get('q') ?? '';
+        $fuel = $request->get('fuel') ?? '';
+        $sort = $request->get('sort') ?? 'name';
+        $fuels = ['Benzin', 'Diesel', 'Hybrid', 'Elektrina', 'LPG'];
+        $orders = [
+            'name' => 'znacka ASC, model ASC, id ASC',
+            'year-desc' => 'rok_vyroby DESC, id ASC',
+            'year-asc' => 'rok_vyroby ASC, id ASC',
+            'km-asc' => 'stav_km ASC, id ASC',
+            'km-desc' => 'stav_km DESC, id ASC'
+        ];
+
+        if (!is_string($query) || preg_match('/\A.{0,160}\z/us', $query) !== 1
+            || !is_string($fuel) || ($fuel !== '' && !in_array($fuel, $fuels, true))
+            || !is_string($sort) || !isset($orders[$sort])) {
+            throw new HttpException(400);
+        }
+
+        $where = 'pouzivatel_id = ?';
+        $parameters = [$this->accountId()];
+        if ($fuel !== '') {
+            $where .= ' AND palivo = ?';
+            $parameters[] = $fuel;
+        }
+        foreach (preg_split('/\s+/u', trim($query), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $where .= " AND CONCAT(znacka, ' ', model, ' ', ecv) LIKE ? ESCAPE '!'";
+            $parameters[] = '%' . strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        }
+
+        $data = [
+            'vozidla' => Vozidlo::getAll($where, $parameters, $orders[$sort]),
+            'total' => Vozidlo::getCount('pouzivatel_id = ?', [$this->accountId()]),
+            'query' => $query,
+            'fuel' => $fuel,
+            'sort' => $sort,
+            'fuels' => $fuels,
+            'partial' => $request->isAjax()
+        ];
+        return $request->isAjax() ? $this->html($data, 'results') : $this->html($data);
     }
 
     public function create(Request $request): Response
@@ -43,6 +82,9 @@ class VozidloController extends AuthenticatedController
         }
 
         $postedId = $request->post('id');
+        if ($postedId !== null && !is_string($postedId)) {
+            throw new HttpException(400);
+        }
         $editing = is_scalar($postedId) && trim((string) $postedId) !== '';
         $vozidlo = $editing ? $this->find($postedId) : new Vozidlo();
 
@@ -53,6 +95,9 @@ class VozidloController extends AuthenticatedController
         $values = ['id' => $vozidlo->id];
         foreach ($fields as $field) {
             $value = $request->post($field);
+            if ($value !== null && !is_string($value)) {
+                throw new HttpException(400);
+            }
             $values[$field] = is_string($value) ? trim($value) : '';
         }
 
@@ -66,9 +111,11 @@ class VozidloController extends AuthenticatedController
         $error = null;
         if ($values['znacka'] === '' || $values['model'] === '' || $values['ecv'] === '') {
             $error = 'Vyplnte znacku, model a evidencne cislo vozidla.';
-        } elseif (strlen($values['znacka']) > 80 || strlen($values['model']) > 80
-            || strlen($values['ecv']) > 16 || strlen($values['vin']) > 17) {
+        } elseif (!Validation::text($values['znacka'], 80, true) || !Validation::text($values['model'], 80, true)
+            || !Validation::text($values['ecv'], 16, true) || !Validation::text($values['vin'], 17)) {
             $error = 'Niektore textove pole je prilis dlhe.';
+        } elseif ($values['vin'] !== '' && preg_match('/^[A-HJ-NPR-Z0-9]{17}$/iD', $values['vin']) !== 1) {
+            $error = 'VIN musí obsahovať 17 povolených znakov.';
         } elseif ($year === false || $km === false) {
             $error = 'Skontrolujte rok vyroby a stav kilometrov.';
         } elseif (!in_array($values['palivo'], ['Benzin', 'Diesel', 'Hybrid', 'Elektrina', 'LPG'], true)) {
@@ -80,8 +127,7 @@ class VozidloController extends AuthenticatedController
             if ($value === '') {
                 continue;
             }
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-            if ($date === false || $date->format('Y-m-d') !== $value) {
+            if (!Validation::date($value)) {
                 $error = 'Datum musi mat platny format.';
                 break;
             }

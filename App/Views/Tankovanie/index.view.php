@@ -8,12 +8,6 @@ $nazvyVozidiel = [];
 foreach ($vozidla as $vozidlo) {
     $nazvyVozidiel[$vozidlo->id] = $vozidlo->znacka . ' ' . $vozidlo->model . ' (' . $vozidlo->ecv . ')';
 }
-$celkoveNaklady = array_reduce(
-    $tankovania,
-    static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l * (float) $item->cena_za_liter,
-    0.0
-);
-$celkoveLitre = array_reduce($tankovania, static fn (float $sum, $item): float => $sum + (float) $item->mnozstvo_l, 0.0);
 ?>
 <section class="page-heading">
   <div>
@@ -76,6 +70,7 @@ $celkoveLitre = array_reduce($tankovania, static fn (float $sum, $item): float =
                   <div class="row-actions">
                     <a class="btn btn-small" href="<?= $link->url('tankovanie.edit', ['id' => $tankovanie->id]) ?>">Upraviť</a>
                     <form method="post" action="<?= $link->url('tankovanie.delete') ?>">
+                      <?= \App\Security\Csrf::field() ?>
                       <input type="hidden" name="id" value="<?= $tankovanie->id ?>">
                       <button class="btn btn-small" type="submit">Odstrániť</button>
                     </form>

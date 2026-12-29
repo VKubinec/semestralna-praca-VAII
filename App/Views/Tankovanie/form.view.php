@@ -20,6 +20,7 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
   </section>
 <?php else: ?>
   <form class="panel form-panel" action="<?= $link->url('tankovanie.save') ?>" method="post">
+    <?= \App\Security\Csrf::field() ?>
     <input type="hidden" name="id" value="<?= $h($formValues['id']) ?>">
     <?php if ($error): ?>
       <p class="form-error" role="alert"><?= $h($error) ?></p>
@@ -37,7 +38,7 @@ $h = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''
       </div>
       <div class="form-field">
         <label for="datum_tankovania">Dátum tankovania</label>
-        <input id="datum_tankovania" name="datum_tankovania" type="date" required value="<?= $h($formValues['datum_tankovania']) ?>">
+        <input id="datum_tankovania" name="datum_tankovania" type="date" min="1000-01-01" max="9999-12-31" required value="<?= $h($formValues['datum_tankovania']) ?>">
       </div>
       <div class="form-field">
         <label for="mnozstvo_l">Množstvo paliva (l)</label>
