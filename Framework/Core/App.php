@@ -99,9 +99,6 @@ class App
 
             // Attempt to authorize the requested action.
             if ($this->router->getController()->authorize($this->request, $this->router->getAction())) {
-                if ($this->request->isPost() && !\App\Security\Csrf::valid($this->request->post('csrf_token'))) {
-                    throw new HttpException(403);
-                }
                 // Call the specified action method on the controller with Request as required parameter (no reflection)
                 $response = call_user_func([$this->router->getController(), $this->router->getAction()], $this->request);
 

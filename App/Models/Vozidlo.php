@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Framework\Core\Model;
 
-
 class Vozidlo extends Model
 {
     protected static ?string $tableName = 'vozidla';

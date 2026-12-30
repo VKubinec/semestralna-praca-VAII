@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Exception;
 use Framework\Core\Model;
 
 class Dokument extends Model
@@ -19,10 +20,12 @@ class Dokument extends Model
     public string $obsah = '';
     public string $datum_nahratia = '';
 
+    /**
+     * @throws Exception
+     */
     public static function listForAccount(int $accountId, ?int $vehicleId): array
     {
-        $sql = 'SELECT id, vozidlo_id, nazov, typ, nazov_suboru, datum_nahratia,
-                       OCTET_LENGTH(obsah) AS velkost
+        $sql = 'SELECT id, vozidlo_id, nazov, typ, nazov_suboru, datum_nahratia, OCTET_LENGTH(obsah) AS velkost
                 FROM dokumenty
                 WHERE vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)';
         $params = [$accountId];
@@ -32,6 +35,8 @@ class Dokument extends Model
             $params[] = $vehicleId;
         }
 
-        return static::executeRawSQL($sql . ' ORDER BY datum_nahratia DESC, id DESC', $params);
+        $sql .= ' ORDER BY datum_nahratia DESC, id DESC';
+
+        return static::executeRawSQL($sql, $params);
     }
 }

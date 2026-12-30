@@ -13,13 +13,13 @@ class UserIdentity implements IIdentity
     ) {
     }
 
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
     public function getRole(): string
     {
         return $this->role;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
     }
 }

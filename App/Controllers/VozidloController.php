@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\Vozidlo;
-use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use App\Security\Validation;
 use Framework\Http\Request;

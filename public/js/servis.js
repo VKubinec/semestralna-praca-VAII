@@ -1,45 +1,46 @@
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('service-form');
-    if (!form) {
-        return;
-    }
-    const error = document.getElementById('service-error');
-    const button = form.querySelector('button[type="submit"]');
+    if (!form) return;
 
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (button.disabled || !form.reportValidity()) {
-            return;
-        }
-        const data = new FormData(form);
-        button.disabled = true;
-        error.hidden = true;
+    const errorBox = document.getElementById('service-error');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (submitBtn.disabled || !form.reportValidity()) return;
+
+        const body = new FormData(form);
+        submitBtn.disabled = true;
+        errorBox.hidden = true;
+
         try {
-            const response = await fetch(form.action, {
+            const res = await fetch(form.action, {
                 method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                },
-                body: data
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+                body
             });
-            if (response.redirected) {
-                window.location.assign(response.url);
+
+            if (res.redirected) {
+                location.assign(res.url);
                 return;
             }
-            if (!response.headers.get('Content-Type')?.includes('application/json')) {
+
+            const type = res.headers.get('Content-Type');
+            if (!type?.includes('application/json')) {
                 throw new Error('Uloženie sa nepodarilo. Skús to znova.');
             }
-            const result = await response.json();
-            if (!response.ok || !result.ok) {
-                throw new Error(result.error || 'Uloženie sa nepodarilo.');
+
+            const json = await res.json();
+            if (!res.ok || !json.ok) {
+                throw new Error(json.error || 'Uloženie sa nepodarilo.');
             }
-            window.location.assign(result.redirect);
-        } catch (exception) {
-            error.textContent = exception.message;
-            error.hidden = false;
+
+            location.assign(json.redirect);
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.hidden = false;
         } finally {
-            button.disabled = false;
+            submitBtn.disabled = false;
         }
     });
 });

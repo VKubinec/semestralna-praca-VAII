@@ -48,13 +48,12 @@ class Connection
         try {
             if (self::$instance == null) {
                 $db = new PDO(
-                    'mysql:dbname=' . (getenv('MARIADB_DATABASE') ?: Configuration::DB_NAME)
-                        . ';host=' . (getenv('DB_HOST') ?: Configuration::DB_HOST) . ';charset=utf8mb4',
-                    getenv('MARIADB_USER') ?: Configuration::DB_USER,
-                    getenv('MARIADB_PASSWORD') !== false ? getenv('MARIADB_PASSWORD') : Configuration::DB_PASS
+                    'mysql:dbname=' . Configuration::DB_NAME . ';host=' . Configuration::DB_HOST,
+                    Configuration::DB_USER,
+                    Configuration::DB_PASS
                 );
                 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                $db->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+                $db->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
                 self::$instance = new self($db);
             }
             return self::$instance;

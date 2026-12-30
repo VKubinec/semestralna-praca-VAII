@@ -38,19 +38,13 @@ class Router
         // The details are passed as a previous exception, so they are shown only if exception details are enabled
         $fullControllerName = $this->getFullControllerName();
         if (!\ClassLoader::classExists($fullControllerName)) {
-            throw self::notFound("Controller {$fullControllerName} (file "
-                . \ClassLoader::getClassFile($fullControllerName) . ") was not found.");
-        }
-        if (!(new \ReflectionClass($fullControllerName))->isInstantiable()) {
-            throw self::notFound('Controller cannot be instantiated.');
+            throw self::notFound("Controller class {$fullControllerName} was not found (expected in file "
+                . \ClassLoader::getClassFile($fullControllerName) . ").");
         }
         $this->controller = new $fullControllerName();
 
         // The action must be an existing public method of the controller
-        // Framework methods of BaseController are not actions (except index, which every controller implements)
-        $action = $this->getAction();
-        if ((method_exists(BaseController::class, $action) && strcasecmp($action, 'index') !== 0)
-            || !is_callable([$this->controller, $action])) {
+        if (!is_callable([$this->controller, $this->getAction()])) {
             throw self::notFound("Action {$this->getAction()} was not found in controller {$fullControllerName}.");
         }
 
@@ -76,11 +70,7 @@ class Router
      */
     public function getControllerName(): string
     {
-        $controller = $_GET['c'] ?? '';
-        if (!is_string($controller)) {
-            throw new HttpException(400);
-        }
-        return trim($controller) === '' ? 'Home' : ucfirst(trim($controller));
+        return (!isset($_GET['c']) || empty(trim(@$_GET['c']))) ? "Home" : trim(ucfirst($_GET['c']));
     }
 
     /**
@@ -90,11 +80,7 @@ class Router
      */
     public function getAction(): string
     {
-        $action = $_GET['a'] ?? '';
-        if (!is_string($action)) {
-            throw new HttpException(400);
-        }
-        return trim($action) === '' ? 'index' : $action;
+        return (!isset($_GET['a']) || empty(trim(@$_GET['a']))) ? "index" : $_GET['a'];
     }
 
     /**

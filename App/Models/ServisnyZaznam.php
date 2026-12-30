@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Framework\Core\Model;
 
-
 class ServisnyZaznam extends Model
 {
     protected static ?string $tableName = 'servisne_zaznamy';

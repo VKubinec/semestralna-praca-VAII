@@ -2,12 +2,15 @@
 
 namespace App\Controllers;
 
-use App\Http\Responses\DokumentResponse;
 use App\Models\Dokument;
+use App\Responses\DokumentResponse;
+use App\Security\Validation;
+use finfo;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 use Framework\Http\UploadedFile;
+use TypeError;
 
 class DokumentController extends AuthenticatedController
 {
@@ -23,6 +26,7 @@ class DokumentController extends AuthenticatedController
     public function index(Request $request): Response
     {
         $vehicleId = null;
+
         if ($request->get('vozidlo_id') !== null && $request->get('vozidlo_id') !== '') {
             $vehicleId = $this->requireVehicle($request->get('vozidlo_id'))->id;
         }
@@ -38,6 +42,7 @@ class DokumentController extends AuthenticatedController
     {
         $vozidla = $this->vehicles();
         $vehicleId = $vozidla[0]->id ?? '';
+
         if ($request->get('vozidlo_id') !== null) {
             $vehicleId = $this->requireVehicle($request->get('vozidlo_id'))->id;
         }
@@ -56,6 +61,7 @@ class DokumentController extends AuthenticatedController
         }
 
         $values = [];
+
         foreach (['vozidlo_id', 'nazov', 'typ'] as $field) {
             $value = $request->post($field);
             $values[$field] = is_string($value) ? trim($value) : '';
@@ -65,7 +71,7 @@ class DokumentController extends AuthenticatedController
             return $this->form($values, 'Vyberte existujúce vlastné vozidlo.');
         }
 
-        if (preg_match('/^[^\x00-\x1F\x7F]{1,120}$/u', $values['nazov']) !== 1) {
+        if (!Validation::text($values['nazov'], 120, true)) {
             return $this->form($values, 'Vyplňte názov dokumentu (najviac 120 znakov).');
         }
 
@@ -75,13 +81,15 @@ class DokumentController extends AuthenticatedController
 
         try {
             $file = $request->file('subor');
+
             if (!$file instanceof UploadedFile || !$file->isOk()) {
                 return $this->form($values, 'Vyberte súbor do veľkosti 2 MB.');
             }
+
             $originalName = basename(str_replace('\\', '/', $file->getName()));
             $path = $file->getFileTempPath();
             $size = $file->getSize();
-        } catch (\TypeError) {
+        } catch (TypeError) {
             return $this->form($values, 'Neplatný súbor.');
         }
 
@@ -89,15 +97,16 @@ class DokumentController extends AuthenticatedController
             return $this->form($values, 'Súbor musí mať veľkosť od 1 bajtu do 2 MB.');
         }
 
-        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-        if (preg_match('/^[^\x00-\x1F\x7F]{1,255}$/u', $originalName) !== 1
-            || !isset(self::ALLOWED_TYPES[$ext])
-            || self::ALLOWED_TYPES[$ext] !== $mime) {
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        $allowedMime = self::ALLOWED_TYPES[$extension] ?? null;
+
+        if (!Validation::text($originalName, 255, true) || $allowedMime === null || $allowedMime !== $mime) {
             return $this->form($values, 'Povolené sú len súbory PDF, JPG a PNG.');
         }
 
         $content = file_get_contents($path);
+
         if ($content === false || strlen($content) !== $size) {
             return $this->form($values, 'Súbor sa nepodarilo načítať.');
         }
@@ -122,6 +131,7 @@ class DokumentController extends AuthenticatedController
         }
 
         $document = $this->findDocument($request->get('id'));
+
         return new DokumentResponse($document->nazov_suboru, $document->mime_typ, $document->obsah);
     }
 
@@ -140,15 +150,17 @@ class DokumentController extends AuthenticatedController
 
     private function findDocument(mixed $id): Dokument
     {
-        $identifier = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($identifier === false) {
+        $documentId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($documentId === false) {
             throw new HttpException(404);
         }
 
         $documents = Dokument::getAll(
             'id = ? AND vozidlo_id IN (SELECT id FROM vozidla WHERE pouzivatel_id = ?)',
-            [$identifier, $this->accountId()]
+            [$documentId, $this->accountId()]
         );
+
         if (!$documents) {
             throw new HttpException(404);
         }

@@ -2,99 +2,75 @@
 
 namespace App\Controllers;
 
+use App\Auth\UserIdentity;
 use App\Models\Pouzivatel;
-use App\Security\Validation;
+use App\Models\Vozidlo;
+use App\Security\Csrf;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
-use Framework\Http\Responses\Response;
 
-class AuthController extends BaseController
+abstract class AuthenticatedController extends BaseController
 {
-    public function index(Request $request): Response
+    protected Pouzivatel $currentAccount;
+
+    public function authorize(Request $request, string $action): bool
     {
-        return $this->redirect($this->url('auth.login'));
+        $identity = $this->user->getIdentity();
+
+        if (!$identity instanceof UserIdentity) {
+            return false;
+        }
+
+        $account = Pouzivatel::getOne($identity->id);
+
+        if ($account === null || !$account->aktivny) {
+            return false;
+        }
+
+        $this->currentAccount = $account;
+
+        if ($request->isPost() && !Csrf::valid($request->post('csrf_token'))) {
+            throw new HttpException(403);
+        }
+
+        return true;
     }
 
-    public function login(Request $request): Response
+    protected function accountId(): int
     {
-        if ($this->user->isLoggedIn()) {
-            return $this->redirect($this->url('home.index'));
-        }
-
-        $error = null;
-        $login = '';
-
-        if ($request->isPost()) {
-            $value = $request->post('login');
-            $login = is_string($value) ? trim($value) : '';
-            $password = $request->post('heslo');
-
-            if (preg_match('/^[a-zA-Z0-9._-]{3,30}$/D', $login) === 1 && is_string($password) && strlen($password) <= 72 && !str_contains($password, "\0") && $this->app->getAuthenticator()->login($login, $password)) {
-                session_regenerate_id(true);
-                return $this->redirect($this->url('home.index'));
-            }
-
-            $error = 'Nesprávne prihlasovacie meno alebo heslo.';
-        }
-
-        return $this->html(['error' => $error, 'login' => $login]);
+        return $this->currentAccount->id;
     }
 
-    public function register(Request $request): Response
+    protected function vehicles(string $orderBy = 'znacka, model'): array
     {
-        if ($this->user->isLoggedIn()) {
-            return $this->redirect($this->url('home.index'));
-        }
-
-        $values = ['login' => '', 'meno' => ''];
-        $error = null;
-
-        if ($request->isPost()) {
-            foreach (array_keys($values) as $field) {
-                $value = $request->post($field);
-                $values[$field] = is_string($value) ? trim($value) : '';
-            }
-
-            $password = $request->post('heslo');
-            $passwordConfirm = $request->post('heslo_potvrdenie');
-
-            if (!preg_match('/^[a-zA-Z0-9._-]{3,30}$/', $values['login'])) {
-                $error = 'Prihlasovacie meno musí mať 3 až 30 znakov.';
-            } elseif (!Validation::text($values['meno'], 120, true)) {
-                $error = 'Vyplň meno (najviac 120 znakov).';
-            } elseif (!is_string($password) || !Validation::text($password, 72, true)
-                || preg_match('/^.{8,}$/us', $password) !== 1 || strlen($password) > 72) {
-                $error = 'Heslo musí mať aspoň 8 znakov a najviac 72 bajtov.';
-            } elseif ($password !== $passwordConfirm) {
-                $error = 'Heslá sa nezhodujú.';
-            } elseif (Pouzivatel::getAll('login = ?', [$values['login']])) {
-                $error = 'Prihlasovacie meno je už obsadené.';
-            } else {
-                $account = new Pouzivatel();
-                $account->login = $values['login'];
-                $account->meno = $values['meno'];
-                $account->heslo_hash = password_hash($password, PASSWORD_DEFAULT);
-                $account->rola = 'USER';
-                $account->aktivny = 1;
-                $account->save();
-
-                $this->app->getAuthenticator()->login($values['login'], $password);
-                session_regenerate_id(true);
-                return $this->redirect($this->url('home.index'));
-            }
-        }
-
-        return $this->html(['error' => $error, 'formValues' => $values]);
+        return Vozidlo::getAll('pouzivatel_id = ?', [$this->accountId()], $orderBy);
     }
 
-    public function logout(Request $request): Response
+    protected function ownsVehicleId(mixed $id): bool
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
+        return $this->findOwnVehicle($id) !== null;
+    }
+
+    protected function requireVehicle(mixed $id): Vozidlo
+    {
+        return $this->findOwnVehicle($id) ?? throw new HttpException(404);
+    }
+
+    private function findOwnVehicle(mixed $id): ?Vozidlo
+    {
+        $vehicleId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($vehicleId === false) {
+            return null;
         }
 
-        $this->app->getAuthenticator()->logout();
-        return $this->redirect($this->url('auth.login'));
+        $vehicle = Vozidlo::getOne($vehicleId);
+
+        if ($vehicle === null || $vehicle->pouzivatel_id !== $this->accountId()) {
+            return null;
+        }
+
+        return $vehicle;
     }
 }
